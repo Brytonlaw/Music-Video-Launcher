@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Music Video Launcher</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.min.js", "three/addons/": "./vendor/three-addons/" } }
+</script>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="logo" aria-hidden="true"></span>Music Video Launcher</div>
+  <div class="songname" id="songName">No song loaded</div>
+  <button class="sm" id="openFile2">Load song</button>
+  <button class="primary" id="exportTop">Export video</button>
+</header>
+
+<main class="app">
+  <section class="stage">
+    <div class="viewport" id="viewport">
+      <div class="frame" id="frame">
+        <canvas id="view"></canvas>
+        <div class="safe" id="safe"></div>
+        <div class="beatdot" id="beatDot"><b></b><b></b><b></b><b></b></div>
+        <div class="empty" id="empty">
+          <h2>Drop a song to start</h2>
+          <p>MP3, WAV, M4A or FLAC. The scene will lock to its beat and volume.</p>
+          <div class="row">
+            <button class="primary" id="openFile">Choose audio file</button>
+            <button id="demoBtn">Try the demo beat</button>
+          </div>
+        </div>
+        <div class="busy" id="busy"><p id="busyText">Analyzing…</p><div class="prog"><i id="busyBar"></i></div></div>
+      </div>
+    </div>
+    <div class="transport">
+      <button class="round" id="play" aria-label="Play or pause (space)"><svg viewBox="0 0 16 16" id="playIcon"><path d="M4 2.5v11l9.5-5.5z"/></svg></button>
+      <div class="time" id="time">0:00.0 / 0:15.0</div>
+      <div class="clipstrip" id="clipStrip" title="Click or drag to scrub"><canvas id="clipCanvas"></canvas></div>
+      <label class="chk"><input type="checkbox" id="metro"> Click track</label>
+    </div>
+    <div class="overview">
+      <div class="cv" id="waveBox" title="Drag the highlighted section to choose your clip"><canvas id="waveCanvas"></canvas></div>
+      <div class="legend"><span><i style="background:#ff4fa3"></i>Clip</span><span><i style="background:#ffcf5c"></i>Drop</span></div>
+    </div>
+  </section>
+
+  <aside class="side">
+    <details open>
+      <summary>Song &amp; beat <small id="bpmSummary"></small></summary>
+      <div class="body">
+        <div class="row" style="justify-content:space-between">
+          <div class="big" id="bpmBig">120 <small>BPM</small></div>
+          <span class="tag" id="gridSource">Placeholder grid</span>
+        </div>
+        <div class="row">
+          <input type="number" id="bpm" min="40" max="240" step="0.01" aria-label="BPM">
+          <button class="sm" id="half" title="Halve tempo">÷2</button>
+          <button class="sm" id="double" title="Double tempo">×2</button>
+          <button class="sm" id="tap" title="Tap along while the song plays">Tap tempo</button>
+        </div>
+        <div class="field">
+          <div class="lab"><span>Beat alignment</span><output id="offsetOut">0 ms</output></div>
+          <div class="row">
+            <button class="sm" id="nudgeL">◂ 10 ms</button>
+            <button class="sm" id="nudgeR">10 ms ▸</button>
+            <button class="sm" id="shiftBar" title="Move beat 1 of the bar forward by one beat">Move beat 1</button>
+            <button class="sm" id="redetect">Re-detect</button>
+          </div>
+          <p class="note">Turn on the click track and play. If clicks don't land on the drums, nudge until they do.</p>
+        </div>
+        <div class="field">
+          <div class="lab"><span>Drop</span><output id="dropOut">none</output></div>
+          <div class="row">
+            <button class="sm" id="dropHere">Set at playhead</button>
+            <button class="sm" id="dropAuto">Auto</button>
+            <button class="sm" id="dropClear">Clear</button>
+            <button class="sm" id="startAtDrop">Start clip before drop</button>
+          </div>
+        </div>
+        <div class="field">
+          <div class="lab"><span>Clip length</span><output id="lengthOut"></output></div>
+          <input type="range" id="length" min="3" max="60" step="0.5">
+          <label class="chk"><input type="checkbox" data-k="snap"> Snap clip start to bars</label>
+        </div>
+      </div>
+    </details>
+
+    <details open>
+      <summary>Scene</summary>
+      <div class="body">
+        <div class="swatches" id="swatches"></div>
+        <div class="field">
+          <div class="lab"><span>Layout seed</span></div>
+          <div class="row"><input type="number" data-k="seed" min="0" max="99999" step="1" style="width:110px"><button class="sm" id="dice">Shuffle</button></div>
+        </div>
+        <div class="field"><div class="lab"><span>Driving speed</span><output></output></div><input type="range" data-k="speed" min="4" max="60" step="1"></div>
+        <div class="field"><div class="lab"><span>Building density</span><output></output></div><input type="range" data-k="density" min="0" max="1" step="0.05"></div>
+        <div class="field"><div class="lab"><span>Haze</span><output></output></div><input type="range" data-k="fog" min="0" max="1" step="0.05"></div>
+        <div class="field"><div class="lab"><span>Sun size</span><output></output></div><input type="range" data-k="sun" min="0.4" max="1.8" step="0.05"></div>
+        <div class="row" style="gap:16px">
+          <label class="chk"><input type="checkbox" data-k="skyline"> Skyline</label>
+          <label class="chk"><input type="checkbox" data-k="palms"> Palms</label>
+          <label class="chk"><input type="checkbox" data-k="mountains"> Mountains</label>
+        </div>
+        <div class="field">
+          <div class="lab"><span>Camera cuts</span></div>
+          <select data-k="cuts">
+            <option value="off">No cuts, one long shot</option>
+            <option value="drop">Cut on the drop only</option>
+            <option value="bar8">Every 8 bars</option>
+            <option value="bar4">Every 4 bars</option>
+            <option value="bar2">Every 2 bars</option>
+            <option value="bar1">Every bar</option>
+          </select>
+        </div>
+      </div>
+    </details>
+
+    <details open>
+      <summary>Reactions</summary>
+      <div class="body">
+        <p class="note">Pick what each part of the scene reacts to, and how strongly.</p>
+        <div id="mapRows" class="body" style="padding:0;gap:8px"></div>
+      </div>
+    </details>
+
+    <details>
+      <summary>Finish</summary>
+      <div class="body">
+        <div class="field"><div class="lab"><span>Base glow</span><output></output></div><input type="range" data-k="bloomBase" min="0" max="1" step="0.05"></div>
+        <div class="field"><div class="lab"><span>Film grain</span><output></output></div><input type="range" data-k="grain" min="0" max="1" step="0.05"></div>
+        <div class="field"><div class="lab"><span>Scanlines</span><output></output></div><input type="range" data-k="scan" min="0" max="1" step="0.05"></div>
+        <div class="field"><div class="lab"><span>Vignette</span><output></output></div><input type="range" data-k="vignette" min="0" max="1" step="0.05"></div>
+      </div>
+    </details>
+
+    <details open id="outputPanel">
+      <summary>Output</summary>
+      <div class="body">
+        <div class="formats" id="formats"></div>
+        <div class="grid2">
+          <div class="field"><div class="lab"><span>Frame rate</span></div>
+            <select data-k="fps"><option value="24">24 fps (film)</option><option value="30">30 fps</option><option value="60">60 fps (smooth)</option></select></div>
+          <div class="field"><div class="lab"><span>Quality</span></div>
+            <select data-k="quality"><option value="high">High</option><option value="max">Maximum</option></select></div>
+        </div>
+        <div class="row" style="gap:16px">
+          <label class="chk"><input type="checkbox" data-k="half"> Half size (quick test)</label>
+          <label class="chk"><input type="checkbox" data-k="safe"> Show safe zones</label>
+        </div>
+        <button class="primary" id="exportBtn">Export video</button>
+        <div class="exportbox" id="exportBox" hidden>
+          <div class="lab"><span id="exportText">Rendering…</span><output id="exportPct">0%</output></div>
+          <div class="prog"><i id="exportBar"></i></div>
+          <button class="sm" id="cancelExport">Cancel</button>
+        </div>
+        <div class="result" id="result"></div>
+        <div class="err" id="err"></div>
+      </div>
+    </details>
+
+    <details>
+      <summary>Presets</summary>
+      <div class="body">
+        <p class="note">A preset saves the look and reactions (not the song), so a whole release can share one style.</p>
+        <div class="row"><input type="text" id="presetName" placeholder="Preset name" style="flex:1"><button class="sm" id="savePreset">Save</button></div>
+        <div class="row"><select id="presetList" style="flex:1"></select><button class="sm" id="loadPreset">Load</button><button class="sm" id="deletePreset">Delete</button></div>
+        <button class="sm" id="resetAll">Reset everything to defaults</button>
+      </div>
+    </details>
+    <div class="body" style="padding-top:14px"><p class="note"><span class="kbd">Space</span> play or pause · <span class="kbd">T</span> tap tempo</p></div>
+  </aside>
+</main>
+<input type="file" id="file" accept="audio/*,.mp3,.wav,.m4a,.aac,.flac,.ogg" hidden>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
